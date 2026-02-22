@@ -1,0 +1,39 @@
+
+# Harness configuration (v1)
+
+[repo]
+base_branch = "main"
+
+[limits]
+max_ready_for_human_prs = 3
+max_open_prs = 10
+max_review_queue_depth = 20
+max_diff_lines = 300
+
+[concurrency]
+implementers = 3
+reviewer_lanes = 1
+
+[review]
+debounce_seconds = 90
+
+[artifacts]
+root_dir = "artifacts"
+validation_dir = "artifacts/validation"
+
+[backpressure]
+# Backpressure profile used by scripts/validate.sh by default.
+profile = "backpressure/profiles/harness.yml"
+
+[sandbox]
+# Backend used by the orchestrator (not yet implemented).
+# Options (v1 design): local | e2b | firecracker
+backend = "local"
+
+[observability]
+# Primary observability backend: langsmith | noop
+backend = "langsmith"
+# Default LangSmith project name (override per repo/user as needed)
+langsmith_project = "harness::harness"
+# If true, tracing failures never fail the harness; they are logged as warnings.
+best_effort = true

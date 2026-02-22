@@ -1,0 +1,26 @@
+
+version: 1
+name: harness
+description: "Backpressure profile for the harness repo itself (fast hygiene + unit tests)."
+
+steps:
+  - name: doctor
+    tier: obs
+    command: "python scripts/doctor.py --json artifacts/validation/_scratch/doctor.json"
+    fatal: false
+
+  - name: hooks
+    tier: hooks
+    # Prefer prek, fallback to pre-commit; validate.py handles discovery if you prefer.
+    command: "if command -v prek >/dev/null 2>&1; then prek run --all-files; elif command -v pre-commit >/dev/null 2>&1; then pre-commit run --all-files; else echo 'hooks: skipped (no prek/pre-commit)'; fi"
+    fatal: true
+
+  - name: compile
+    tier: build
+    command: "python -m compileall -q src"
+    fatal: true
+
+  - name: pytest
+    tier: unit
+    command: "python -m pytest -q"
+    fatal: true

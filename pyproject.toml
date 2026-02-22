@@ -1,0 +1,40 @@
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "harness"
+version = "0.0.4"
+description = "Personal harness engineering controller scaffold"
+requires-python = ">=3.11"
+dependencies = [
+  "pyyaml>=6.0",
+  "jsonschema>=4.22",
+  "typer>=0.12",
+  "rich>=13.7",
+  "langsmith>=0.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.5",
+  "pre-commit>=3.7",
+  "prek>=0.3.3",
+]
+
+# Optional sandbox backend dependency. Not installed by default.
+e2b = [
+  "e2b-code-interpreter>=1.0.0",
+]
+
+[project.scripts]
+harness = "harness.cli:app"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

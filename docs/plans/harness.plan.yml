@@ -1,0 +1,117 @@
+
+version: 1
+
+project:
+  name: harness
+  base_branch: main
+
+defaults:
+  pr_draft: true
+  validate_profile: default
+  state_labels:
+    queued: "ai:queued"
+    implementing: "ai:implementing"
+    self_check: "ai:self-check"
+    pr_opened: "ai:pr-opened"
+    review_queued: "ai:review-queued"
+    reviewing: "ai:reviewing"
+    needs_fixes: "ai:needs-fixes"
+    ready_for_human: "ai:ready-for-human"
+    merged: "ai:merged"
+    abandoned: "ai:abandoned"
+
+tasks:
+  - id: T001
+    title: "Bootstrap scaffold (schemas + profiles + validation artifacts)"
+    description: >
+      Ensure plan/profile schemas exist and validation emits failure packets and validation.json artifacts.
+      Ensure hooks are configured and are invoked via validate.
+    owned_paths:
+      - "schemas/"
+      - "scripts/"
+      - "src/harness/"
+      - "tests/"
+      - "docs/"
+      - "backpressure/"
+      - ".pre-commit-config.yaml"
+      - "pyproject.toml"
+      - "README.md"
+      - "SPEC.md"
+      - "AGENTS.md"
+      - "harness.toml"
+    acceptance_criteria:
+      - "Running ./scripts/validate.sh produces artifacts/validation/<run_id>/validation.json"
+      - "validation.json conforms to schemas/validation.schema.json"
+      - "backpressure/profiles/harness.yml conforms to schemas/backpressure_profile.schema.json"
+      - "docs/plans/harness.plan.yml conforms to schemas/plan.schema.json"
+      - "pytest passes"
+
+  - id: T030
+    title: "Sandbox execution port (Executor) + local backend"
+    description: >
+      Define a clean Executor port and implement a LocalExecutor adapter. Ensure no domain logic depends on subprocess.
+    depends_on: [T001]
+    owned_paths:
+      - "src/harness/ports/"
+      - "src/harness/infra/"
+      - "docs/architecture/"
+      - "tests/"
+    acceptance_criteria:
+      - "Executor port exists and LocalExecutor passes a minimal unit test"
+
+  - id: T031
+    title: "E2B executor adapter (Firecracker microVMs)"
+    description: >
+      Implement E2BExecutor using the E2B SDK. Decide syncing strategy and sandbox lifetime.
+    depends_on: [T030]
+    owned_paths:
+      - "src/harness/infra/"
+      - "docs/architecture/"
+      - "tests/"
+    acceptance_criteria:
+      - "E2BExecutor can run a simple command (ls) when E2B_API_KEY is configured"
+
+  - id: T040
+    title: "Tracing port + NoopTracer"
+    description: >
+      Add a Tracer port interface and a NoopTracer adapter. Ensure other layers can depend
+      on the port without importing LangSmith directly.
+    depends_on: [T001]
+    owned_paths:
+      - "src/harness/ports/"
+      - "src/harness/infra/"
+      - "docs/architecture/"
+      - "tests/"
+    acceptance_criteria:
+      - "NoopTracer exists and can be used in unit tests"
+      - "No production code depends directly on langsmith SDK imports"
+
+  - id: T041
+    title: "LangSmith tracer adapter (best-effort)"
+    description: >
+      Implement LangSmithTracer using the langsmith SDK. Map harness session/task/check spans into
+      a run tree, and ensure redaction and best-effort behavior.
+    depends_on: [T040]
+    owned_paths:
+      - "src/harness/infra/"
+      - "docs/architecture/"
+      - "tests/"
+      - "harness.toml"
+    acceptance_criteria:
+      - "With LANGSMITH_API_KEY set, traces appear in the configured project"
+      - "If key missing, tracer fails gracefully without failing validate"
+
+  - id: T042
+    title: "Trace validation runs"
+    description: >
+      Instrument scripts/validate.py so each validation run is traced as a run tree:
+      validation root -> per-step spans. Store trace URL (if available) in validation.json.
+    depends_on: [T041]
+    owned_paths:
+      - "scripts/"
+      - "schemas/"
+      - "docs/architecture/"
+      - "tests/"
+    acceptance_criteria:
+      - "validation.json includes trace metadata when tracing enabled"
+      - "No secrets are included in trace payloads"
